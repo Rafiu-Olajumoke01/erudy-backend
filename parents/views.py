@@ -49,6 +49,9 @@ class ParentStudentLinkViewSet(viewsets.ModelViewSet):
         parent = serializer.validated_data['parent']
         serializer.save(school=parent.school)
 
+    def perform_update(self, serializer):
+        parent = serializer.validated_data.get('parent', serializer.instance.parent)
+        serializer.save(school=parent.school)
 
 class MyChildrenView(generics.ListAPIView):
     """A parent sees only their own children."""

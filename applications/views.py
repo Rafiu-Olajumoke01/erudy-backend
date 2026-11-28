@@ -17,6 +17,18 @@ class IsPlatformOwnerOrSchoolAdmin(permissions.BasePermission):
         )
 
 
+class IsAdminOrRegistrar(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return (
+            request.user.is_authenticated
+            and request.user.role in [
+                User.Role.PLATFORM_OWNER,
+                User.Role.SCHOOL_ADMIN,
+                User.Role.REGISTRAR,
+            ]
+        )
+
+
 class ApplicationCreateView(generics.CreateAPIView):
     """Public endpoint — anyone can apply, no login required."""
     queryset = Application.objects.all()
@@ -25,9 +37,9 @@ class ApplicationCreateView(generics.CreateAPIView):
 
 
 class ApplicationListView(generics.ListAPIView):
-    """School Admin sees only their school's applications; Platform Owner sees all."""
+    """School Admin/Registrar see only their school's applications; Platform Owner sees all."""
     serializer_class = ApplicationSerializer
-    permission_classes = [IsPlatformOwnerOrSchoolAdmin]
+    permission_classes = [IsAdminOrRegistrar]
 
     def get_queryset(self):
         user = self.request.user
@@ -39,7 +51,7 @@ class ApplicationListView(generics.ListAPIView):
 class ApplicationDetailView(generics.RetrieveUpdateAPIView):
     """View/update a single application — approve/reject, assign student, assign cohort."""
     serializer_class = ApplicationSerializer
-    permission_classes = [IsPlatformOwnerOrSchoolAdmin]
+    permission_classes = [IsAdminOrRegistrar]
 
     def get_queryset(self):
         user = self.request.user
@@ -48,14 +60,14 @@ class ApplicationDetailView(generics.RetrieveUpdateAPIView):
         return Application.objects.filter(school=user.school)
 
 class ConvertApplicationToStudentView(APIView):
-    """School Admin/Platform Owner converts a paid, approved application into a real Student account."""
-    permission_classes = [IsPlatformOwnerOrSchoolAdmin]
+    """School Admin/Registrar/Platform Owner converts a paid, approved application into a real Student account."""
+    permission_classes = [IsAdminOrRegistrar]
 
     def post(self, request, pk):
         application = get_object_or_404(Application, pk=pk)
 
         user = request.user
-        if user.role == User.Role.SCHOOL_ADMIN and application.school_id != user.school_id:
+        if user.role != User.Role.PLATFORM_OWNER and application.school_id != user.school_id:
             return Response({"detail": "You cannot convert an application from another school."}, status=status.HTTP_403_FORBIDDEN)
 
         serializer = ConvertToStudentSerializer(data=request.data, context={'application': application})

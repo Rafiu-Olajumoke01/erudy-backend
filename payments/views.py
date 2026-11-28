@@ -21,6 +21,29 @@ class IsPlatformOwnerOrSchoolAdmin(permissions.BasePermission):
         )
 
 
+class IsAdminOrBursar(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return (
+            request.user.is_authenticated
+            and request.user.role in [
+                User.Role.PLATFORM_OWNER,
+                User.Role.SCHOOL_ADMIN,
+                User.Role.BURSAR,
+            ]
+        )
+
+
+class IsAdminOrBursarReadOnly(permissions.BasePermission):
+    """Platform Owner/School Admin can do everything; Bursar can only read."""
+    def has_permission(self, request, view):
+        user = request.user
+        if not user.is_authenticated:
+            return False
+        if user.role in [User.Role.PLATFORM_OWNER, User.Role.SCHOOL_ADMIN]:
+            return True
+        return user.role == User.Role.BURSAR and request.method in permissions.SAFE_METHODS
+
+
 class PaymentInitiateView(generics.CreateAPIView):
     """Public — applicant initiates payment for their (approved) application, no login required."""
     queryset = Payment.objects.all()
@@ -29,9 +52,9 @@ class PaymentInitiateView(generics.CreateAPIView):
 
 
 class PaymentListView(generics.ListAPIView):
-    """School Admin sees only their school's payments; Platform Owner sees all."""
+    """School Admin/Bursar see only their school's payments; Platform Owner sees all."""
     serializer_class = PaymentReviewSerializer
-    permission_classes = [IsPlatformOwnerOrSchoolAdmin]
+    permission_classes = [IsAdminOrBursar]
 
     def get_queryset(self):
         user = self.request.user
@@ -41,9 +64,9 @@ class PaymentListView(generics.ListAPIView):
 
 
 class PaymentReviewView(generics.RetrieveUpdateAPIView):
-    """School Admin/Platform Owner reviews a payment — confirm, set confirmed_amount, mark paid/failed."""
+    """School Admin/Bursar/Platform Owner reviews a payment — confirm, set confirmed_amount, mark paid/failed."""
     serializer_class = PaymentReviewSerializer
-    permission_classes = [IsPlatformOwnerOrSchoolAdmin]
+    permission_classes = [IsAdminOrBursar]
 
     def get_queryset(self):
         user = self.request.user
@@ -53,9 +76,9 @@ class PaymentReviewView(generics.RetrieveUpdateAPIView):
 
 
 class PromoCodeViewSet(generics.ListCreateAPIView):
-    """School Admin/Platform Owner manages promo codes for their school."""
+    """School Admin/Platform Owner manage promo codes; Bursar can view them."""
     serializer_class = PromoCodeSerializer
-    permission_classes = [IsPlatformOwnerOrSchoolAdmin]
+    permission_classes = [IsAdminOrBursarReadOnly]
 
     def get_queryset(self):
         user = self.request.user

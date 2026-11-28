@@ -22,8 +22,8 @@ class ParentStudentLinkSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         request = self.context['request']
-        parent = attrs['parent']
-        student = attrs['student']
+        parent = attrs.get('parent') or getattr(self.instance, 'parent', None)
+        student = attrs.get('student') or getattr(self.instance, 'student', None)
 
         if parent.role != 'parent':
             raise serializers.ValidationError("The parent user must have the Parent role.")
