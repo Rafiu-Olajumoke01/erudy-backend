@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import User
 from .serializers import UserSerializer
-from rest_framework import status
+from rest_framework import status, serializers
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.authtoken.models import Token
 from django.contrib.auth.password_validation import validate_password
@@ -26,6 +26,23 @@ class IsPlatformOwner(permissions.BasePermission):
 class IsSchoolAdmin(permissions.BasePermission):
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.role == User.Role.SCHOOL_ADMIN
+
+
+class UserActiveSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id', 'is_active']
+        read_only_fields = ['id']
+
+
+class UpdateSchoolAdminStatusView(generics.UpdateAPIView):
+    """Platform Owner activates or deactivates a School Admin account (PATCH is_active only)."""
+    serializer_class = UserActiveSerializer
+    permission_classes = [IsPlatformOwner]
+    http_method_names = ['patch', 'options']
+
+    def get_queryset(self):
+        return User.objects.filter(role=User.Role.SCHOOL_ADMIN)
 
 
 class CreateSchoolAdminView(generics.CreateAPIView):

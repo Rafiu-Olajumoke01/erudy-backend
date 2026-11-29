@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.authtoken.views import obtain_auth_token
 from .views import (
     CreateSchoolAdminView,
+    UpdateSchoolAdminStatusView,
     CreateTutorView,
     CreateNonTeachingStaffView,
     CreateParentView,
@@ -19,6 +20,7 @@ urlpatterns = [
     path('users/create-school-admin/', CreateSchoolAdminView.as_view(), name='create-school-admin'),
     path('users/create-tutor/', CreateTutorView.as_view(), name='create-tutor'),
     path('users/', UserListView.as_view(), name='user-list'),
+    path('users/<int:pk>/', UpdateSchoolAdminStatusView.as_view(), name='update-school-admin-status'),
     path('logout/', LogoutView.as_view(), name='api-logout'),
     path('change-password/', ChangePasswordView.as_view(), name='api-change-password'),
     path('forgot-password/', ForgotPasswordView.as_view(), name='api-forgot-password'),
