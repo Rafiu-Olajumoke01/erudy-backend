@@ -18,11 +18,18 @@ class CourseSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at']
         extra_kwargs = {'school': {'required': False}}
+        validators = []
 
     def validate(self, data):
         user = self.context['request'].user
         if user.role != 'platform_owner':
-            data.pop('school', None)  # the view sets it from the admin's own school
+            data.pop('school', None)
+            name = data.get('name', getattr(self.instance, 'name', None))
+            duplicates = Course.objects.filter(school=user.school, name=name)
+            if self.instance:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                raise serializers.ValidationError({'name': 'A course with this name already exists.'})  # the view sets it from the admin's own school
         elif not self.instance and not data.get('school'):
             raise serializers.ValidationError({'school': 'This field is required.'})
         return data
@@ -54,6 +61,7 @@ class CohortSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at']
         extra_kwargs = {'school': {'required': False}}
+        validators = []
 
     def validate_tutor(self, value):
         if value is not None and value.role != 'tutor':
@@ -74,6 +82,34 @@ class CohortSerializer(serializers.ModelSerializer):
 
         course = data.get('course', getattr(self.instance, 'course', None))
         tutor = data.get('tutor', getattr(self.instance, 'tutor', None))
+        name = data.get('name', getattr(self.instance, 'name', None))
+
+        duplicates = Cohort.objects.filter(school=school, name=name)
+        if self.instance:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise serializers.ValidationError({'name': 'A cohort with this name already exists.'})
+        name = data.get('name', getattr(self.instance, 'name', None))
+
+        duplicates = Cohort.objects.filter(school=school, name=name)
+        if self.instance:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise serializers.ValidationError({'name': 'A cohort with this name already exists.'})
+        name = data.get('name', getattr(self.instance, 'name', None))
+
+        duplicates = Cohort.objects.filter(school=school, name=name)
+        if self.instance:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise serializers.ValidationError({'name': 'A cohort with this name already exists.'})
+        name = data.get('name', getattr(self.instance, 'name', None))
+
+        duplicates = Cohort.objects.filter(school=school, name=name)
+        if self.instance:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise serializers.ValidationError({'name': 'A cohort with this name already exists.'})
 
         if course and course.school_id != school.id:
             raise serializers.ValidationError(
